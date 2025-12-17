@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EV F1 Racing Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+            background: linear-gradient(135deg, #0a0a0b 0%, #002626 100%);
+            color: #ffffff;
+            overflow: hidden;
+            min-height: 100vh;
+        }
+        
+        .dashboard {
+            display: grid;
+            grid-template-columns: 300px 1fr 300px;
+            grid-template-rows: auto 1fr;
+            gap: 1rem;
+            padding: 1rem;
+            min-height: 100vh;
+            max-height: 100vh;
+            overflow: hidden;
+        }
+        
+        .component-card {
+            background: rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(0, 255, 199, 0.2);
+            border-radius: 12px;
+            padding: 1rem;
+            position: relative;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { border-color: rgba(0, 255, 199, 0.2); }
+            50% { border-color: rgba(0, 255, 199, 0.5); }
+        }
+        
+        .metric-value {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: #00ffc7;
+            margin: 0.25rem 0;
+        }
+        
+        .speed-display {
+            font-size: 3rem;
+            font-weight: 800;
+            line-height: 1;
+            color: #00ffc7;
+            text-shadow: 0 0 20px #00ffc7;
+            text-align: center;
+            margin: 1rem 0;
+        }
+        
+        .status-ok { color: #00ffc7; }
+        .status-warning { color: #ff9500; }
+        .status-critical { color: #ff3b30; }
+        
+        .performance-bar {
+            width: 100%;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 2px;
+            overflow: hidden;
+            margin: 0.5rem 0;
+        }
+        
+        .performance-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #00ffc7, #00d4ff);
+            transition: width 0.3s ease;
+        }
+        
+        .tire-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin: 1rem 0;
+        }
+        
+        .tire-card {
+            background: rgba(0, 0, 0, 0.4);
+            padding: 0.75rem;
+            border-radius: 8px;
+            border-left: 3px solid;
+        }
+        
+        .tire-card.good { border-color: #00ffc7; }
+        .tire-card.warning { border-color: #ff9500; }
+        .tire-card.critical { border-color: #ff3b30; }
+        
+        .gauge-container {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            height: 80px;
+            margin: 1rem 0;
+        }
+        
+        .car-diagram {
+            text-align: center;
+            padding: 1rem;
+        }
+        
+        .connection-status {
+            position: fixed;
+            top: 1rem;
+            right: 1rem;
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            background: rgba(0, 0, 0, 0.8);
+            border: 1px solid;
+            z-index: 1000;
+        }
+        
+        .status-connected {
+            border-color: #00ffc7;
+            color: #00ffc7;
+        }
+        
+        .status-disconnected {
+            border-color: #ff3b30;
+            color: #ff3b30;
+        }
+        
+        @media (max-width: 1200px) {
+            .dashboard {
+                grid-template-columns: 1fr 1fr;
+                grid-template-rows: auto auto 1fr;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .dashboard {
+                grid-template-columns: 1fr;
+                grid-template-rows: auto auto auto 1fr;
+                padding: 0.5rem;
+                gap: 0.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="connection-status" id="connection-status">Connecting...</div>
+    <div class="dashboard">
+        <!-- Left Panel -->
+        <div class="component-card">
+            <h3>RACE STATUS</h3>
+            <div class="speed-display" id="position">P1</div>
+            <div id="lap-info">Lap 16/67</div>
+            <h4>LAP DATA</h4>
+            <div>Current Lap: <span id="current-lap">1:21.52</span></div>
+            <div>Best Lap: <span id="best-lap">1:23.05</span></div>
+            <div>Top Speed: <span id="top-speed">287 KM/H</span></div>
+        </div>
+        
+        <div class="component-card">
+            <h3>WEATHER</h3>
+            <div>
+                <div>Temperature: <span class="metric-value" id="weather-temp">23.4°c</span></div>
+                <div>Humidity: <span id="weather-humidity">75%</span></div>
+                <div>Pressure: <span id="weather-pressure">650 mb</span></div>
+                <div>Wind: <span id="weather-wind">7.0 km/h</span></div>
+                <div>Clouds: <span id="weather-clouds">13%</span></div>
+            </div>
+        </div>
+        
+        <!-- Center Panel -->
+        <div class="component-card car-diagram">
+            <h3>CENTRAL SYSTEM</h3>
+            <div class="speed-display" id="speed">287</div>
+            <div style="text-align: center; margin-top: 0.5rem;">KM/H</div>
+            <div id="speed-mph" style="color: #999; font-size: 1rem;">155 MPH</div>
+            
+            <div class="tire-grid">
+                <div class="tire-card good" id="tire-fl">
+                    <strong>FL TIRE</strong><br>
+                    <span id="tire-fl-temp">104°C</span> / <span id="tire-fl-pressure">1.2 bar</span>
+                </div>
+                <div class="tire-card good" id="tire-fr">
+                    <strong>FR TIRE</strong><br>
+                    <span id="tire-fr-temp">105°C</span> / <span id="tire-fr-pressure">1.1 bar</span>
+                </div>
+                <div class="tire-card warning" id="tire-rl">
+                    <strong>RL TIRE</strong><br>
+                    <span id="tire-rl-temp">113°C</span> / <span id="tire-rl-pressure">1.2 bar</span>
+                </div>
+                <div class="tire-card warning" id="tire-rr">
+                    <strong>RR TIRE</strong><br>
+                    <span id="tire-rr-temp">115°C</span> / <span id="tire-rr-pressure">1.3 bar</span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="component-card">
+            <h3>PERFORMANCE</h3>
+            <div>
+                <div>RPM: <span class="metric-value" id="rpm">8,200</span></div>
+                <div class="performance-bar">
+                    <div class="performance-fill" id="rpm-bar" style="width: 68%"></div>
+                </div>
+                <div>Engine Temp: <span class="metric-value" id="engine-temp">90</span>°C</div>
+                <div class="performance-bar">
+                    <div class="performance-fill" id="temp-bar" style="width: 64%"></div>
+                </div>
+                <div>Fuel: <span class="metric-value" id="fuel">60</span>%</div>
+                <div class="performance-bar">
+                    <div class="performance-fill" id="fuel-bar" style="width: 60%"></div>
+                </div>
+                <div>Voltage: <span class="metric-value" id="voltage">816</span>V</div>
+                <div>Power: <span class="metric-value" id="power">650</span>kW</div>
+            </div>
+        </div>
+        
+        <div class="component-card">
+            <h3>MAIN SPEEDOMETER</h3>
+            <canvas id="speedometer" width="200" height="120" style="width: 200px; height: 120px; display: block; margin: auto;"></canvas>
+        </div>
+        
+        <!-- Right Panel -->
+        <div class="component-card">
+            <h3>DRIVER: <span id="driver-name">L. HAMILTON</span> #<span id="driver-number">44</span></h3>
+            <div>
+                <div>Heart Rate: <span class="metric-value" id="heart-rate">65 BPM</span></div>
+                <div class="performance-bar">
+                    <div class="performance-fill" id="heart-bar" style="width: 50%"></div>
+                </div>
+                <div>Breathing: <span class="metric-value" id="breathing">12/min</span></div>
+                <div>Stress: <span class="metric-value" id="stress">51</span></div>
+                <div class="performance-bar">
+                    <div class="performance-fill" id="stress-bar" style="width: 51%"></div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="component-card">
+            <h3>BRAKES</h3>
+            <div>
+                <div>FL: <span class="status-warning" id="brake-fl">650°C</span></div>
+                <div>FR: <span class="status-ok" id="brake-fr">500°C</span></div>
+                <div>RL: <span class="status-critical" id="brake-rl">765°C</span></div>
+                <div>RR: <span class="status-warning" id="brake-rr">725°C</span></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global data store
+        let dashboardData = {};
+        let lastUpdate = 0;
+        
+        // Connection status
+        const statusElement = document.getElementById('connection-status');
+        
+        async function updateDashboard() {
+            try {
+                const response = await fetch('/api/telemetry');
+                const data = await response.json();
+                dashboardData = data;
+                
+                // Update connection status
+                statusElement.classList.remove('status-disconnected');
+                statusElement.classList.add('status-connected');
+                statusElement.textContent = 'Connected';
+                
+                // Update data
+                updateDisplay();
+                
+            } catch (error) {
+                console.error('Failed to update dashboard:', error);
+                
+                // Show disconnected
+                statusElement.classList.remove('status-connected');
+                statusElement.classList.add('status-disconnected');
+                statusElement.textContent = 'Disconnected';
+                
+                // Use mock data
+                dashboardData = getMockData();
+                updateDisplay();
+            }
+        }
+        
+        function getMockData() {
+            return {
+                car_status: {
+                    speed: { kph: 287 + Math.sin(Date.now()/5000) * 10, mph: 178 },
+                    rpm: 8200 + Math.sin(Date.now()/3000) * 1000,
+                    position: "P1",
+                    lap: 16,
+                    total_laps: 67
+                },
+                performance: {
+                    rpm: { current: 8200, max: 12000 },
+                    engine_temp: { current: 90, max: 140 },
+                    fuel: { current: 60, max: 100 },
+                    voltage: { current: 816, max: 1000 },
+                    power: { current: 650, max: 900 }
+                },
+                tires: {
+                    front_left: { temp: 104, pressure: 1.2, status: "good" },
+                    front_right: { temp: 105, pressure: 1.1, status: "good" },
+                    rear_left: { temp: 113, pressure: 1.2, status: "warning" },
+                    rear_right: { temp: 115, pressure: 1.3, status: "warning" }
+                },
+                brakes: {
+                    front_left: { temp: 650 },
+                    front_right: { temp: 500 },
+                    rear_left: { temp: 765 },
+                    rear_right: { temp: 725 }
+                },
+                driver: {
+                    name: "L. Hamilton",
+                    number: 44,
+                    heart_rate: { current: 65, min: 48, max: 130 },
+                    breathing: { current: 12, min: 8, max: 14 },
+                    stress: { current: 51, min: 45, max: 58 }
+                },
+                weather: {
+                    temperature: 23.4,
+                    humidity: 75,
+                    pressure: 650,
+                    wind_speed: 7.0,
+                    cloud_cover: 13
+                }
+            };
+        }
+        
+        function updateDisplay() {
+            if (!dashboardData || !Object.keys(dashboardData).length) return;
+            
+            const car = dashboardData.car_status || {};
+            const perf = dashboardData.performance || {};
+            const tires = dashboardData.tires || {};
+            const brakes = dashboardData.brakes || {};
+            const driver = dashboardData.driver || {};
+            const weather = dashboardData.weather || {};
+            
+            // Car status
+            if (car.speed?.kph) {
+                document.getElementById('speed').textContent = Math.round(car.speed.kph);
+                document.getElementById('speed-mph').textContent = Math.round(car.speed.mph) + ' MPH';
+            }
+            if (car.position) document.getElementById('position').textContent = car.position;
+            if (car.lap && car.total_laps) {
+                document.getElementById('lap-info').textContent = `Lap ${car.lap}/${car.total_laps}`;
+            }
+            
+            // Performance metrics
+            if (perf.rpm?.current) {
+                document.getElementById('rpm').textContent = Number(perf.rpm.current).toLocaleString();
+                document.getElementById('rpm-bar').style.width = (perf.rpm.current / perf.rpm.max * 100) + '%';
+            }
+            if (perf.engine_temp?.current !== undefined) {
+                document.getElementById('engine-temp').textContent = perf.engine_temp.current;
+                document.getElementById('temp-bar').style.width = (perf.engine_temp.current / perf.engine_temp.max * 100) + '%';
+            }
+            if (perf.fuel?.current !== undefined) {
+                document.getElementById('fuel').textContent = perf.fuel.current;
+                document.getElementById('fuel-bar').style.width = perf.fuel.current + '%';
+            }
+            if (perf.voltage?.current) document.getElementById('voltage').textContent = perf.voltage.current;
+            if (perf.power?.current) document.getElementById('power').textContent = perf.power.current;
+            
+            // Tires
+            const tireElements = [
+                { id: 'fl', data: tires.front_left },
+                { id: 'fr', data: tires.front_right },
+                { id: 'rl', data: tires.rear_left },
+                { id: 'rr', data: tires.rear_right }
+            ];
+            
+            tireElements.forEach(tire => {
+                if (tire.data) {
+                    document.getElementById(`tire-${tire.id}-temp`).textContent = tire.data.temp + '°C';
+                    document.getElementById(`tire-${tire.id}-pressure`).textContent = tire.data.pressure + ' bar';
+                    
+                    const tireCard = document.getElementById(`tire-${tire.id}`);
+                    tireCard.className = `tire-card ${tire.data.status || 'good'}`;
+                }
+            });
+            
+            // Brakes
+            const brakeElements = [
+                { id: 'fl', data: brakes.front_left },
+                { id: 'fr', data: brakes.front_right },
+                { id: 'rl', data: brakes.rear_left },
+                { id: 'rr', data: brakes.rear_right }
+            ];
+            
+            brakeElements.forEach(brake => {
+                if (brake.data?.temp) {
+                    document.getElementById(`brake-${brake.id}`).textContent = brake.data.temp + '°C';
+                    
+                    const brakeElement = document.getElementById(`brake-${brake.id}`);
+                    if (brake.data.temp > 760) brakeElement.className = 'status-critical';
+                    else if (brake.data.temp > 650) brakeElement.className = 'status-warning';
+                    else brakeElement.className = 'status-ok';
+                }
+            });
+            
+            // Driver data
+            if (driver.name) {
+                document.getElementById('driver-name').textContent = driver.name;
+                document.getElementById('driver-number').textContent = driver.number;
+            }
+            if (driver.heart_rate?.current) {
+                document.getElementById('heart-rate').textContent = driver.heart_rate.current + ' BPM';
+                const heartRatePercent = ((driver.heart_rate.current - 48) / (130 - 48)) * 100;
+                document.getElementById('heart-bar').style.width = Math.min(110, heartRatePercent) + '%';
+            }
+            if (driver.breathing?.current) document.getElementById('breathing').textContent = driver.breathing.current + '/min';
+            if (driver.stress?.current) {
+                document.getElementById('stress').textContent = driver.stress.current;
+                document.getElementById('stress-bar').style.width = driver.stress.current + '%';
+            }
+            
+            // Weather
+            if (weather.temperature) document.getElementById('weather-temp').textContent = weather.temperature + '°c';
+            if (weather.humidity) document.getElementById('weather-humidity').textContent = weather.humidity + '%';
+            if (weather.pressure) document.getElementById('weather-pressure').textContent = weather.pressure + ' mb';
+            if (weather.wind_speed) document.getElementById('weather-wind').textContent = weather.wind_speed + ' km/h';
+            if (weather.cloud_cover) document.getElementById('weather-clouds').textContent = weather.cloud_cover + '%';
+        }
+        
+        // Speedometer gauge drawing
+        function drawSpeedometer() {
+            const canvas = document.getElementById('speedometer');
+            if (!canvas) return;
+            
+            const ctx = canvas.getContext('2d');
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+            const radius = 80;
+            
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Draw arc
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, radius, -Math.PI, 0);
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
+            ctx.lineWidth = 10;
+            ctx.stroke();
+            
+            // Draw speed indicator
+            const speed = dashboardData.car_status?.speed?.kph || 287;
+            const needleAngle = -Math.PI + (speed / 350) * Math.PI;
+            
+            ctx.beginPath();
+            ctx.moveTo(centerX, centerY);
+            ctx.lineTo(
+                centerX + Math.cos(needleAngle) * radius,
+                centerY + Math.sin(needleAngle) * radius * 0.7
+            );
+            ctx.strokeStyle = '#00ffc7';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+            
+            // Speed text
+            ctx.font = '20px Inter, sans-serif';
+            ctx.fillStyle = '#00ffc7';
+            ctx.textAlign = 'center';
+            ctx.fillText(Math.round(speed), centerX, centerY + 20);
+            
+            // KM/H label
+            ctx.font = '12px Inter, sans-serif';
+            ctx.fillStyle = '#fff';
+            ctx.fillText('KM/H', centerX, centerY + 40);
+        }
+        
+        // Initialize and start updates
+        updateDashboard(); // Initial load
+        setInterval(updateDashboard, 500); // Update every 500ms
+        
+        // Update speedometer
+        setInterval(drawSpeedometer, 200);
+        
+        // Add some live tracking animation
+        setInterval(() => {
+            if (Object.keys(dashboardData).length > 0) {
+                drawSpeedometer();
+                updateDisplay();
+            }
+        }, 300);
+    </script>
+</body>
+</html>

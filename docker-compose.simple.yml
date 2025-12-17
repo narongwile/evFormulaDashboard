@@ -1,0 +1,34 @@
+version: '3.8'
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    container_name: ev-f1-backend
+    ports:
+      - "8000:8000"
+    environment:
+      - CAN_INTERFACE=vcan
+      - CAN_CHANNEL=vcan0
+      - LOG_LEVEL=INFO
+      - PYTHONPATH=/app
+    restart: unless-stopped
+    networks:
+      - ev-f1-network
+
+  frontend:
+    image: nginx:alpine
+    container_name: ev-f1-frontend
+    ports:
+      - "3000:80"
+    volumes:
+      - ./frontend:/usr/share/nginx/html
+    depends_on:
+      - backend
+    restart: unless-stopped
+    networks:
+      - ev-f1-network
+
+networks:
+  ev-f1-network:
+    driver: bridge

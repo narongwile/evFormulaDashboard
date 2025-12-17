@@ -1,0 +1,58 @@
+# Docker ignore file for EV F1 Dashboard project
+
+# Git
+.git
+.gitignore
+README.md
+
+# Python bytecode
+__pycache__
+*.pyc
+*.pyo
+*.pyd
+.Python
+env
+pip-log.txt
+pip-delete-this-directory.txt
+.tox
+.coverage
+.coverage.*
+.cache
+nosetests.xml
+coverage.xml
+*.cover
+*.log
+.git
+.mypy_cache
+.pytest_cache
+.hypothesis
+
+# Mac
+.DS_Store
+
+# Node modules and build outputs
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Frontend build outputs
+frontend/dist/
+frontend/node_modules/
+frontend/.vite/
+
+# OS generated files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Testing and coverage
+coverage/
+.nyc_output
+
+# Docker files to exclude faulty references
+docker-compose.simple.yml

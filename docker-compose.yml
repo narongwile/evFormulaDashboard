@@ -1,0 +1,50 @@
+version: '3.8'
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    container_name: ev-f1-backend
+    ports:
+      - "8000:8000"
+    environment:
+      - CAN_INTERFACE=vcan
+      - CAN_CHANNEL=vcan0
+      - LOG_LEVEL=INFO
+      - PYTHONPATH=/app
+      - SIMULATION_MODE=race
+    volumes:
+      - ./backend:/app/backend
+    command: ["python", "-m", "uvicorn", "backend.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    restart: unless-stopped
+    networks:
+      - ev-f1-network
+
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+      args:
+        - VITE_API_URL=http://backend:8000
+        - VITE_WS_URL=ws://backend:8000/ws
+    container_name: ev-f1-frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+    networks:
+      - ev-f1-network
+
+  redis:
+    image: redis:alpine
+    container_name: ev-f1-redis
+    ports:
+      - "6379:6379"
+    restart: unless-stopped
+    networks:
+      - ev-f1-network
+
+networks:
+  ev-f1-network:
+    driver: bridge
